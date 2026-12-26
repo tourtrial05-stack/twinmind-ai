@@ -19,3 +19,8 @@ from the project root and switch `DATABASE_URL` in `.env`.
 ..\.venv\Scripts\python.exe -m pip install -r ..\requirements.txt
 ..\.venv\Scripts\python.exe -m app.ml.train
 ```
+
+## Phase 3: what-if scenarios (from `backend`, after training)
+```powershell
+..\.venv\Scripts\python.exe -m app.twin.cli --price 10 --marketing -15
+```
