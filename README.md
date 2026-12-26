@@ -35,3 +35,12 @@ from the project root and switch `DATABASE_URL` in `.env`.
 ..\.venv\Scripts\python.exe -m pip install -r ..\requirements.txt
 ..\.venv\Scripts\python.exe -m app.agent.cli
 ```
+
+## Phase 6: web app (two PowerShell windows)
+```powershell
+# Window 1, from backend
+..\.venv\Scripts\python.exe -m uvicorn app.api.main:app --port 8000
+# Window 2, from frontend
+npm.cmd install
+npm.cmd run dev
+```

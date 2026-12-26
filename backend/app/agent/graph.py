@@ -1,4 +1,5 @@
 """understand -> run tools (Python) -> explain. The LLM never calculates."""
+import logging
 import re
 from typing import Literal, TypedDict
 
@@ -22,6 +23,7 @@ class Turn(TypedDict, total=False):
     message: str
     intent: Intent
     facts: str
+    results: list[dict]
     answer: str
 
 
@@ -50,7 +52,8 @@ def invented_numbers(answer: str, allowed: str) -> set[float]:
     return numbers(answer) - numbers(allowed)
 
 
-def make_facts(state, intent: Intent, draws) -> str:
+def make_facts(state, intent: Intent, draws) -> tuple[str, list[dict]]:
+    results = []
     lines = [f"Period: {intent.days} days. Currency: INR. Marketing change: {intent.marketing_pct:+g}%.",
              "Applies to: " + (f"product {intent.product_id}" if intent.product_id else "all products")]
     before = project(state, intent.days)
@@ -60,13 +63,17 @@ def make_facts(state, intent: Intent, draws) -> str:
         after = project(new, intent.days)
         r = simulate(state, s, draws, intent.days)
         risk = sensitivity(state, s, (1.25,), intent.days)[1.25]
+        results.append({"price_pct": price, "baseline": before, "scenario": after,
+                        "median": float(r["change"]), "low": float(r["change_low"]),
+                        "high": float(r["change_high"]), "if_more_sensitive": float(risk),
+                        "warnings": warnings(new, intent.days)})
         lines.append(f"\nPrice change {price:+g}%:")
         lines += [f"  {k}: {before[k]:,.0f} -> {after[k]:,.0f}" for k in before]
         lines.append(f"  simulated profit change: median {r['change']:,.0f}, "
                      f"range {r['change_low']:,.0f} to {r['change_high']:,.0f}")
         lines.append(f"  profit change if customers are 25% more price-sensitive: {risk:,.0f}")
         lines += [f"  warning: {w}" for w in warnings(new, intent.days)]
-    return "\n".join(lines)
+    return "\n".join(lines), results
 
 
 def build_agent(llm, state, get_draws):
@@ -84,12 +91,17 @@ def build_agent(llm, state, get_draws):
         if not ok:
             return {"answer": "Use up to 5 price changes (-50% to +100%), marketing -90% to +200%, 1-365 days."}
         try:
-            return {"facts": make_facts(state, i, get_draws())}
+            facts, results = make_facts(state, i, get_draws())
+            return {"facts": facts, "results": results}
         except ValueError as e:
             return {"answer": str(e)}
 
     def explain(t: Turn):
-        text = llm.write(EXPLAIN.format(message=t["message"], facts=t["facts"]))
+        try:
+            text = llm.write(EXPLAIN.format(message=t["message"], facts=t["facts"]))
+        except Exception:  # the calculated results must survive an LLM outage
+            logging.exception("explanation failed")
+            return {"answer": "Gemini could not write an explanation just now. The calculated results are still shown."}
         if invented_numbers(text, t["facts"] + t["message"]):
             text = "(Explanation hidden: it contained numbers not found in the results.)"
         return {"answer": text}

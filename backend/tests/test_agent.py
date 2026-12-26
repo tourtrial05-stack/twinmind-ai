@@ -33,3 +33,12 @@ def test_invented_number_is_hidden():
 def test_clarify_and_bad_input_skip_simulation():
     assert "facts" not in ask(FakeLLM(Intent(action="clarify", question="By how much?")))
     assert "facts" not in ask(FakeLLM(Intent(action="simulate", price_changes=[500])))
+
+
+def test_results_survive_explanation_failure():
+    class Busy(FakeLLM):
+        def write(self, prompt):
+            raise RuntimeError("503")
+
+    turn = ask(Busy(Intent(action="simulate", price_changes=[10])))
+    assert turn["results"] and "still shown" in turn["answer"]

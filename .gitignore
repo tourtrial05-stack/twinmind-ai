@@ -4,3 +4,5 @@ __pycache__/
 data/*.db
 data/ground_truth.json
 data/models/
+node_modules/
+frontend/dist/
