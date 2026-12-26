@@ -29,3 +29,9 @@ from the project root and switch `DATABASE_URL` in `.env`.
 ```powershell
 ..\.venv\Scripts\python.exe -m app.simulation.cli --prices 5 10 15
 ```
+
+## Phase 5: chat agent (from `backend`, needs GEMINI_API_KEY in .env)
+```powershell
+..\.venv\Scripts\python.exe -m pip install -r ..\requirements.txt
+..\.venv\Scripts\python.exe -m app.agent.cli
+```
