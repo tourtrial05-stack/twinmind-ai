@@ -13,3 +13,9 @@ cd backend
 ```
 No API key is needed yet. SQLite is the default; for PostgreSQL run `docker compose up -d`
 from the project root and switch `DATABASE_URL` in `.env`.
+
+## Phase 2: ML models (from `backend`)
+```powershell
+..\.venv\Scripts\python.exe -m pip install -r ..\requirements.txt
+..\.venv\Scripts\python.exe -m app.ml.train
+```
