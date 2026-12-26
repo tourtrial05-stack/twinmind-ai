@@ -24,3 +24,8 @@ from the project root and switch `DATABASE_URL` in `.env`.
 ```powershell
 ..\.venv\Scripts\python.exe -m app.twin.cli --price 10 --marketing -15
 ```
+
+## Phase 4: uncertainty and comparison (from `backend`)
+```powershell
+..\.venv\Scripts\python.exe -m app.simulation.cli --prices 5 10 15
+```
