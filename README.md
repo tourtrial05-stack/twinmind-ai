@@ -1,0 +1,15 @@
+# TwinMind AI (Phase 1: data foundation)
+
+All data is synthetic. Forecasting, simulation and chat are not built yet.
+
+## Run (Windows PowerShell, Python 3.11+)
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+cd backend
+..\.venv\Scripts\python.exe -m app.generate
+..\.venv\Scripts\python.exe -m pytest -q
+```
+No API key is needed yet. SQLite is the default; for PostgreSQL run `docker compose up -d`
+from the project root and switch `DATABASE_URL` in `.env`.
