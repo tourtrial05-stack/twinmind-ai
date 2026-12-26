@@ -6,6 +6,7 @@ COPY frontend/ ./
 RUN npm run build
 
 FROM python:3.13-slim
+ENV OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 LOKY_MAX_CPU_COUNT=1
 WORKDIR /srv
 RUN apt-get update && apt-get install -y --no-install-recommends libgomp1
 COPY requirements.txt ./
