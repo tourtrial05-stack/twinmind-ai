@@ -1,13 +1,18 @@
+import json
 import logging
+import time
+from collections import deque
 from functools import cache
 from threading import Lock
 
+import numpy as np
 from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from ..agent.graph import build_agent
 from ..agent.llm import Gemini
-from ..db import get_engine
+from ..db import ROOT, get_engine
 from ..ml.features import daily_sales
 from ..simulation.montecarlo import bootstrap
 from ..twin.scenario import project
@@ -22,9 +27,30 @@ def state():
     return build_state(get_engine())
 
 
+def load_draws():
+    path = ROOT / "data" / "models" / "draws.json"
+    if not path.exists():
+        return bootstrap(daily_sales(get_engine()))
+    saved = json.loads(path.read_text())
+    return [{int(k): v for k, v in d.items()} for d in saved["price"]], np.array(saved["marketing"])
+
+
+recent: deque[float] = deque()
+
+
+def check_rate(limit: int = 8):
+    """Shared by all visitors, to protect the free Gemini quota."""
+    now = time.monotonic()
+    while recent and now - recent[0] > 60:
+        recent.popleft()
+    if len(recent) >= limit:
+        raise HTTPException(429, "Too many questions. Try again in a minute.")
+    recent.append(now)
+
+
 @cache
 def agent():
-    draws = cache(lambda: bootstrap(daily_sales(get_engine())))
+    draws = cache(load_draws)
     return build_agent(Gemini(), state(), draws)
 
 
@@ -42,6 +68,7 @@ def overview():
 
 @app.post("/api/chat")
 def chat(q: Question):
+    check_rate()
     try:
         with lock:  # one simulation at a time keeps the cached setup safe
             turn = agent().invoke({"message": q.message})
@@ -49,3 +76,8 @@ def chat(q: Question):
         logging.exception("chat failed")
         raise HTTPException(502, "Request failed. Check the backend window for details.")
     return {"answer": turn["answer"], "results": turn.get("results", [])}
+
+
+# In deployment the built web page is served by this same app. Keep this last.
+if (ROOT / "frontend" / "dist").exists():
+    app.mount("/", StaticFiles(directory=ROOT / "frontend" / "dist", html=True))
